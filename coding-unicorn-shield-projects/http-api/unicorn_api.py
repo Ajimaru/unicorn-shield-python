@@ -1,6 +1,5 @@
-from flask import Flask, request
+from flask import Flask, request, jsonify
 from flask_cors import CORS
-import json
 import logging
 import threading
 import unicornshield as unicorn
@@ -60,11 +59,13 @@ def hw(fn, *args):
 def ok(**extra):
     d = {"status": True}
     d.update(extra)
-    return json.dumps(d)
+    return jsonify(d)
 
 
 def err(msg):
-    return json.dumps({"status": False, "msg": msg})
+    # jsonify, not json.dumps: a bare str makes Flask serve the body as
+    # text/html, which let browsers interpret reflected request data as markup.
+    return jsonify({"status": False, "msg": msg})
 
 
 # hardware primitives (each runs on the worker thread via hw())
@@ -129,18 +130,23 @@ def _eyes(left, right):
 
 def _eye_value():
     """Parse the optional value= GET parameter (eye brightness, 0.0-1.0).
-    Returns None if absent, the float if present and valid, or raises
-    ValueError with a message if present but out of range/unparseable."""
+
+    Returns ``(value, error)``: value is None when the parameter is absent and
+    the float when it is valid; error is a fixed message when it is unusable.
+    Deliberately returns the message instead of raising: exception text must
+    never end up in a response body (CodeQL py/stack-trace-exposure)."""
     raw = request.args.get('value')
     if raw is None:
-        return None
+        return None, None
     try:
         v = float(raw)
     except ValueError:
-        raise ValueError("value must be a float 0.0-1.0")
-    if v < 0.0 or v > 1.0:
-        raise ValueError("value must be between 0.0 and 1.0")
-    return v
+        return None, "value must be a float 0.0-1.0"
+    # Written as a positive range test: NaN fails both comparisons, so the
+    # old `v < 0 or v > 1` let float('nan') through into the PWM path.
+    if not (0.0 <= v <= 1.0):
+        return None, "value must be between 0.0 and 1.0"
+    return v, None
 
 
 # --- routes ------------------------------------------------------------------
@@ -151,7 +157,7 @@ def hello():
 
 @app.route("/help")
 def helproute():
-    return json.dumps({
+    return jsonify({
         "status": True,
         "endpoints": {
             "GET /eye/left?status=on|off&value=0.0-1.0": "left eye (D1); value sets brightness, status=off overrides value",
@@ -173,67 +179,71 @@ def helproute():
 
 def _eye_arg():
     """Combine status= and value= into one arg for _eyes(): True/False for
-    plain on/off, a float for a specific brightness, or raises ValueError.
-    status=off wins over value (an explicit off should not be second-guessed
-    by a stale brightness value left over from an earlier call)."""
+    plain on/off, a float for a specific brightness.
+
+    Returns ``(arg, error)`` like the other parsers. status=off wins over
+    value (an explicit off should not be second-guessed by a stale brightness
+    value left over from an earlier call)."""
     status = request.args.get('status')
     if status is not None and status not in ("on", "off"):
-        raise ValueError("status must be >on< or >off<")
-    value = _eye_value()
+        return None, "status must be >on< or >off<"
+    value, msg = _eye_value()
+    if msg:
+        return None, msg
     if status == "off":
-        return False
+        return False, None
     if value is not None:
-        return value
+        return value, None
     if status == "on":
-        return True
-    raise ValueError("send >status< (on/off) and/or >value< (0.0-1.0)")
+        return True, None
+    return None, "send >status< (on/off) and/or >value< (0.0-1.0)"
 
 
 @app.route("/eye/left")
 def leftEye():
-    try:
-        arg = _eye_arg()
-    except ValueError as e:
-        return err(str(e))
+    arg, msg = _eye_arg()
+    if msg:
+        return err(msg)
     hw(_eyes, arg, None)
     return ok()
 
 
 @app.route("/eye/right")
 def rightEye():
-    try:
-        arg = _eye_arg()
-    except ValueError as e:
-        return err(str(e))
+    arg, msg = _eye_arg()
+    if msg:
+        return err(msg)
     hw(_eyes, None, arg)
     return ok()
 
 
 @app.route("/eyes")
 def eyes():
-    try:
-        arg = _eye_arg()
-    except ValueError as e:
-        return err(str(e))
+    arg, msg = _eye_arg()
+    if msg:
+        return err(msg)
     hw(_eyes, arg, arg)
     return ok()
 
 
 def _rgb():
-    """Parse and validate r,g,b GET params. Returns (r,g,b) or raises ValueError."""
+    """Parse and validate r,g,b GET params. Returns ``((r, g, b), error)``.
+
+    Same contract as _eye_value: a fixed message instead of a raised
+    ValueError, so no exception text can reach the response."""
     r = request.args.get('r')
     g = request.args.get('g')
     b = request.args.get('b')
     if r is None or g is None or b is None:
-        raise ValueError("You need to send r, g and b via GET parameter")
+        return None, "You need to send r, g and b via GET parameter"
     try:
         r, g, b = int(r), int(g), int(b)
     except ValueError:
-        raise ValueError("r, g and b must be integer")
+        return None, "r, g and b must be integer"
     for name, v in (("r", r), ("g", g), ("b", b)):
         if v < 0 or v > 255:
-            raise ValueError("%s must be between 0 and 255" % name)
-    return r, g, b
+            return None, "%s must be between 0 and 255" % name
+    return (r, g, b), None
 
 
 @app.route("/pixel/<id>")
@@ -244,21 +254,19 @@ def pixel(id):
         return err("ID must be an integer")
     if id < 0 or id > 8:
         return err("ID not valid (0-8 are valid)")
-    try:
-        r, g, b = _rgb()
-    except ValueError as e:
-        return err(str(e))
-    hw(_set_pixel, id, r, g, b)
+    rgb, msg = _rgb()
+    if msg:
+        return err(msg)
+    hw(_set_pixel, id, *rgb)
     return ok()
 
 
 @app.route("/all")
 def all_pixels():
-    try:
-        r, g, b = _rgb()
-    except ValueError as e:
-        return err(str(e))
-    hw(_set_all, r, g, b)
+    rgb, msg = _rgb()
+    if msg:
+        return err(msg)
+    hw(_set_all, *rgb)
     return ok()
 
 
@@ -266,18 +274,19 @@ def all_pixels():
 def zone(name):
     pixels = ZONES.get(name)
     if pixels is None:
-        return err("unknown zone >%s< (see /zones)" % name)
-    try:
-        r, g, b = _rgb()
-    except ValueError as e:
-        return err(str(e))
-    hw(_set_zone, pixels, r, g, b)
+        # The requested name is not echoed back: reflecting a path segment into
+        # the body made this an XSS sink before err() switched to jsonify.
+        return err("unknown zone (see /zones)")
+    rgb, msg = _rgb()
+    if msg:
+        return err(msg)
+    hw(_set_zone, pixels, *rgb)
     return ok()
 
 
 @app.route("/zones")
 def zones():
-    return json.dumps({"status": True, "zones": ZONES})
+    return jsonify({"status": True, "zones": ZONES})
 
 
 @app.route("/off")
@@ -298,7 +307,9 @@ def brightness():
         value = float(value)
     except ValueError:
         return err("value must be a float 0.0-1.0")
-    if value < 0.0 or value > 1.0:
+    # NaN passes both comparisons in `value < 0 or value > 1`; test the
+    # allowed range instead.
+    if not (0.0 <= value <= 1.0):
         return err("value must be between 0.0 and 1.0")
     hw(unicorn.brightness, value)
     return ok()

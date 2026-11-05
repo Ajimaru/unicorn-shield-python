@@ -88,4 +88,7 @@ def pixel(id):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    # debug=False and loopback only: this file is kept for reference, and the
+    # Werkzeug debugger on 0.0.0.0 is a remote-code-execution foot-gun
+    # (CodeQL py/flask-debug). unicorn_api.py is the server to use.
+    app.run(debug=False, host='127.0.0.1', port=5000)

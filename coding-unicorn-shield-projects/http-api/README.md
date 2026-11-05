@@ -33,9 +33,9 @@ understand the consequences, and put a firewall in front of it.
 ### Two entry points
 
 * **`unicorn_api.py`** — the current server. Use this one.
-* **`server.py`** — the older, simpler version. Fewer endpoints, no threading
-  safety, and it starts with `debug=True` on `0.0.0.0`. Kept for reference;
-  not recommended for real use.
+* **`server.py`** — the older, simpler version. Fewer endpoints and no
+  threading safety. It binds `127.0.0.1` with `debug=False` like the current
+  server, but is kept for reference only; not recommended for real use.
 
 `unicorn_api.py` funnels every hardware call through a single dedicated worker
 thread. `show()` drives the LEDs over DMA and hangs if called from changing

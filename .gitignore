@@ -15,6 +15,7 @@ build/
 *.swp
 *.swo
 *~
+.ideas/
 
 # OS
 .DS_Store
