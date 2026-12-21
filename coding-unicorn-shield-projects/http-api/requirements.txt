@@ -14,4 +14,4 @@
 # session cookies to be exploitable and this API uses none.
 Flask==2.2.5
 Flask-Cors==5.0.0
-Werkzeug==2.2.3
+Werkzeug==3.1.9
