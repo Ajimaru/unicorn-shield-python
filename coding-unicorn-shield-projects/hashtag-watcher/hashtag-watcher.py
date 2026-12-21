@@ -4,7 +4,7 @@ import time
 import unicornshield as unicorn
 from twython import TwythonStreamer
 
-searchTerm = '#WednesdayWisdom'
+SEARCH_TERM = '#WednesdayWisdom'
 
 # API credentials are read from the environment, never hard-coded:
 #   export TWITTER_APP_KEY=... TWITTER_APP_SECRET=...
@@ -30,6 +30,6 @@ class BlinkyStreamer(TwythonStreamer):
 # Create streamer
 try:
   stream = BlinkyStreamer(APP_KEY, APP_SECRET, OAUTH_TOKEN, OAUTH_TOKEN_SECRET)
-  stream.statuses.filter(track=searchTerm)
+  stream.statuses.filter(track=SEARCH_TERM)
 except KeyboardInterrupt:
   unicorn.clear()

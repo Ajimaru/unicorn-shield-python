@@ -1,11 +1,12 @@
 import imaplib
+import os
 import time
 
 import unicornshield as unicorn
 
 MAIL_SERVER = 'server'
 MAIL_USERNAME = 'name@email.com'
-MAIL_PASSWORD = 'securePassword'
+MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD', '')
 
 mail = None
 

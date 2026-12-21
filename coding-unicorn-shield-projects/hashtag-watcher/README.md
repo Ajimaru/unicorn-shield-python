@@ -33,7 +33,7 @@ import time
 import unicornshield as unicorn
 from twython import TwythonStreamer
 
-searchTerm = '#WednesdayWisdom'
+SEARCH_TERM = '#WednesdayWisdom'
 
 # API credentials are read from the environment, never hard-coded:
 #   export TWITTER_APP_KEY=... TWITTER_APP_SECRET=...
@@ -59,7 +59,7 @@ class BlinkyStreamer(TwythonStreamer):
 # Create streamer
 try:
   stream = BlinkyStreamer(APP_KEY, APP_SECRET, OAUTH_TOKEN, OAUTH_TOKEN_SECRET)
-  stream.statuses.filter(track=searchTerm)
+  stream.statuses.filter(track=SEARCH_TERM)
 except KeyboardInterrupt:
   unicorn.clear()
 ```
@@ -76,14 +76,14 @@ Before starting the program, export your API credentials as environment variable
 
 In first five lines we are importing all the libaries. `os` is used to read the API credentials from the environment. We need the `unicornshield` for talking to RGB LEDs on the Unicorn. The `twython` libary is our favorite libary for dealing with the Twitter API. This makes the work really easy like you will see in the program.
 
-In line 7 we defining the variable *serachTerm* and are filling it with a string and in this string we having our hashtg. You can change this to the hashtag of your choice.
+In line 7 we defining the variable *SEARCH_TERM* and are filling it with a string and in this string we having our hashtg. You can change this to the hashtag of your choice.
 
 In line 9 to 15 we creating variables for the API credentials. They are read from environment variables, so the credentials never end up in the code.
 
 The next part is a bit complicated so we will try to give a short but easy conclusion. We are basically creating a new class which is based on the TwythonStreamer class which is part of the Twython libary. A class creates a lot of possible ways to structure your program. We don't need to know so much about the TwythonStreamer class because the only interesting thing for us is the on_success() function. This function is only called, then the search term is found. So every in intened in line 22 to 27 is only executed then the search term is found. In this case we are first of all printing the tweet in line 22 and 23. You don't need this two lines for the blinking unicorn. In line 24 to 27 we are doing the blinking magick. For this we are using the `.setAll()` function with which we can set all the RGB LEDs to one color. In this case we choose purple.
 In line 27 we are turning all LEDs off. In line 26 you can change the time of blinking. If you don't have so many hashtags you also can use a longer time of blinking.
 
-We have created now the class, but we didn't implement it. This is hapening in line 31 to 35. We are first of all creating the variable *stream* and filling it with the class BlinkyStreamer. This class uses as parameters the API credentials. You probaly cann already see the connection to the class we created in line 19. With the comand in line 33 we are making sure that the function which we created in line 20 is called if their is the searchTerm we are looking for.
+We have created now the class, but we didn't implement it. This is hapening in line 31 to 35. We are first of all creating the variable *stream* and filling it with the class BlinkyStreamer. This class uses as parameters the API credentials. You probaly cann already see the connection to the class we created in line 19. With the comand in line 33 we are making sure that the function which we created in line 20 is called if their is the SEARCH_TERM we are looking for.
 All this is wrapped in a try statement and the program can be closes with `Ctrl + C`
 
 ## Conclusion
