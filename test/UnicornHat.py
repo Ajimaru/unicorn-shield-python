@@ -1,7 +1,9 @@
+#!/usr/bin/env python
+
 import atexit
 import socket
+import sys
 import time
-
 
 sck = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
@@ -19,24 +21,31 @@ while not connected:
         sck.connect(('127.0.0.1',port + attempt))
         connected = True
         print('Connected',port + attempt)
-    except:
+    except OSError:
         if attempt >= 10:
-            exit("Unable to connect to UnicornHat Emulator")
+            sys.exit("Unable to connect to UnicornHat Emulator")
         attempt += 1
+
 
 def close():
     send('stop')
-    sck.shutdown(socket.SHUT_RDWR)
-    sck.close()
+    try:
+        sck.shutdown(socket.SHUT_RDWR)
+    finally:
+        sck.close()
+
 
 atexit.register(close)
 
+
 def send(cmd):
-    print(cmd);
-    sck.send(cmd + '\n')
+    print(cmd)
+    sck.sendall((cmd + '\n').encode())
+
 
 def clear():
     send('clear')
+
 
 def set_pixel(x, y, r, g, b):
 
@@ -44,8 +53,9 @@ def set_pixel(x, y, r, g, b):
     g = hex(g)[2:].zfill(2)
     b = hex(b)[2:].zfill(2)
 
-    pixels[(x*8) + y] = ''.join([r,g,b])
+    pixels[(x*8) + y] = f'{r}{g}{b}'
     #send( ','.join([str(x),str(y),str(r),str(g),str(b)]) )
+
 
 def show():
     #send('show')

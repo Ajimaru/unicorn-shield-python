@@ -1,0 +1,8 @@
+---
+# Codacy analysis configuration.
+# https://docs.codacy.com/repositories-configure/codacy-configuration-file/
+exclude_paths:
+  # Vendored third-party code: jgarff/rpi_ws281x (C driver, SWIG-generated
+  # wrapper and committed build artifacts). Not maintained in this repository,
+  # so its findings are not actionable here.
+  - "rpi-ws281x/**"

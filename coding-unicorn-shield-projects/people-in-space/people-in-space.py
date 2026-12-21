@@ -1,17 +1,18 @@
-import unicornshield as unicorn
-import requests
+from secrets import randbelow
 from time import sleep
-from random import randint
 
-url = "http://api.open-notify.org/astros.json"
+import requests
+import unicornshield as unicorn
+
+url = "http://api.open-notify.org/astros.json"  # HTTP-only API, public data
 
 def displayPoepleInSpace():
   unicorn.clear()
   for i in range(9):
-    unicorn.setPixel(i, randint(0,255),randint(0,255),randint(0,255))
+    unicorn.setPixel(i, randbelow(256), randbelow(256), randbelow(256))
     unicorn.show()
     sleep(0.3)
-  r = requests.get(url)
+  r = requests.get(url, timeout=10)  # nosemgrep
   j = r.json()
   n = j['number']
   unicorn.clear()
@@ -19,11 +20,12 @@ def displayPoepleInSpace():
     unicorn.setPixel(i, 0,0,255)
     unicorn.show()
 
+
 displayPoepleInSpace()
 
 try:
   while True:
     if unicorn.nose() > 0.2:
       displayPoepleInSpace()
-except:
+except KeyboardInterrupt:
   unicorn.clear()

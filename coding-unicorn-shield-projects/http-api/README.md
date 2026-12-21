@@ -177,7 +177,7 @@ import unicornshield as unicorn
 with
 
 ```python
-from src.unicornMock import unicornmock as unicorn
+from src.unicorn_mock import unicornmock as unicorn
 ```
 
 The server then responds with default values, so you can develop against the

@@ -1,5 +1,7 @@
-import unicornshield as unicorn
 import time
+
+import unicornshield as unicorn
+
 unicorn.brightness(0.5)
 while True:
 

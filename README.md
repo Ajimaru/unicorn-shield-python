@@ -79,7 +79,7 @@ Example projects live in
 | --- | --- |
 | [`http-api`](coding-unicorn-shield-projects/http-api/) | Flask HTTP API for the shield, plus Node-RED dashboard flows |
 | [`activity-shield`](coding-unicorn-shield-projects/activity-shield/) | Status/activity indicator |
-| [`email-notification`](coding-unicorn-shield-projects/email-notification/) | Light up on new mail |
+| [`email-notifications`](coding-unicorn-shield-projects/email-notifications/) | Light up on new mail |
 | [`hashtag-watcher`](coding-unicorn-shield-projects/hashtag-watcher/) | React to social-media hashtags |
 | [`people-in-space`](coding-unicorn-shield-projects/people-in-space/) | Show how many people are currently in space |
 | [`photobooth`](coding-unicorn-shield-projects/photobooth/) | Photobooth lighting |

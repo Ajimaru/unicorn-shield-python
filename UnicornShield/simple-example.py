@@ -1,5 +1,6 @@
-import unicornshield as unicorn
 import time
+
+import unicornshield as unicorn
 
 while True:
     if unicorn.nose() > 0.3:

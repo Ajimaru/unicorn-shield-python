@@ -1,19 +1,15 @@
 #!/usr/bin/env python
 
-import Queue
-import signal
+import queue
 import socket
+import sys
 import threading
-import time
-from sys import exit, version_info
 
 try:
-    from Tkinter import Canvas, Frame, Tk
+    from tkinter import Canvas, Frame, Tk
 except ImportError:
-    if version_info[0] < 3:
-        exit("This library requires python-tk\nInstall with: sudo apt-get install python-tk")
-    elif version_info[0] == 3:
-        exit("This library requires python3-tk\nInstall with: sudo apt-get install python3-tk")
+    sys.exit("This library requires python3-tk\n"
+             "Install with: sudo apt-get install python3-tk")
 
 
 PIXELS_X = 8
@@ -28,6 +24,7 @@ DISPLAY_H = ((PIXEL_H + PIXEL_SPACING) * PIXELS_Y) - PIXEL_SPACING + (BORDER * 2
 
 window = None
 display = None
+
 
 class Display(Frame):
     def __init__(self, master=None):
@@ -52,12 +49,12 @@ class Display(Frame):
     def set_pixel(self,x, y, r, g, b):
         self.buffer[ (x,y) ] = [r,g,b]
 
-    def clear():
+    def clear(self):
         # Clear the display
-        for x in range(8):
-            for x in range(8):
+        for x in range(PIXELS_X):
+            for y in range(PIXELS_Y):
                 self.set_pixel(x,y,0,0,0)
-                self.show()
+        self.show()
 
     def show_q(self, pixels):
         x = 0
@@ -68,7 +65,7 @@ class Display(Frame):
             x+=1
 
     def show(self):
-        for position, colour in self.buffer.iteritems():
+        for position, colour in self.buffer.items():
             pixel = self.pixels[ position ]
             r = hex(colour[0])[2:].zfill(2)
             g = hex(colour[1])[2:].zfill(2)
@@ -76,7 +73,8 @@ class Display(Frame):
             self.canvas.itemconfigure(pixel, fill= '#' + r + g + b)
 
 
-queue = Queue.Queue()
+message_queue = queue.Queue()
+
 
 ## Basic stoppable thread wrapper
 #
@@ -89,16 +87,17 @@ class StoppableThread(threading.Thread):
         self.daemon = True         
 
     def start(self):
-        if self.isAlive() == False:
+        if not self.is_alive():
             self.stop_event.clear()
             threading.Thread.start(self)
 
     def stop(self):
-        if self.isAlive() == True:
+        if self.is_alive():
             # set event to signal thread to terminate
             self.stop_event.set()
             # block calling thread until thread really has terminated
             self.join()
+
 
 ## Basic thread wrapper class for asyncronously running functions
 #
@@ -111,41 +110,48 @@ class AsyncWorker(StoppableThread):
         self.todo = todo
 
     def run(self):
-        while self.stop_event.is_set() == False:
-            if self.todo() == False:
+        while not self.stop_event.is_set():
+            if self.todo() is False:
                 self.stop_event.set()
                 break
 
-def tcp():
-    global buf, queue, client
-
-    if client == None:
-        try:
-            client = sck.accept()
-        except:
-            pass
-
-    if client != None:
-        char = None
-        try:
-            char = client[0].recv(1)
-        except:
-            pass
-        if char != None:
-            if char == '\n':
-                message = ''.join(buf).strip()
-                if message == 'stop':
-                    client = None
-                else:
-                    queue.put(message)
-                buf = []
-            else:
-                buf.append(char)
-
-    return True
 
 buf = []
 client = None
+
+
+def tcp():
+    global buf, client
+
+    if client is None:
+        try:
+            client = sck.accept()
+        except BlockingIOError:
+            # No client waiting yet (listening socket is non-blocking).
+            return True
+
+    try:
+        char = client[0].recv(1)
+    except OSError:
+        return True
+    if not char:
+        # Peer closed the connection.
+        client = None
+        return True
+    char = char.decode()
+    if char == '\n':
+        message = ''.join(buf).strip()
+        if message == 'stop':
+            client = None
+        else:
+            message_queue.put(message)
+        buf = []
+    else:
+        buf.append(char)
+
+    return True
+
+
 window = Tk()
 display = Display(window)
 
@@ -153,10 +159,10 @@ display = Display(window)
 def processqueue():
     try:
         message = None
-        while queue.qsize() > 1:
-            message = queue.get_nowait()
+        while message_queue.qsize() > 1:
+            message = message_queue.get_nowait()
 
-        if message != None:
+        if message is not None:
             if message == 'show':
                 display.show()
             elif message == 'clear':
@@ -165,9 +171,10 @@ def processqueue():
                 message = message.split(',')
                 display.show_q(message)
             ##display.set_pixel(int(message[0]),int(message[1]),int(message[2]),int(message[3]),int(message[4]))
-    except Queue.Empty:
+    except queue.Empty:
         pass
     window.after(5, processqueue)
+
 
 window.after(5, processqueue)
 
@@ -180,7 +187,7 @@ while not bound:
         sck.bind(('127.0.0.1',port))
         bound = True
         print("Bound to",port)
-    except socket.error:
+    except OSError:
         port+=1
 
 sck.listen(50)
