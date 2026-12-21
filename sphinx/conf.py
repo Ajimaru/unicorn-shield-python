@@ -52,7 +52,7 @@ def setup(app):
     ModuleOutlineDocumenter.objtype = 'module'
 
 
-import unicornshield  # noqa: E402  (needs the sys.path entry and mocks above)
+import unicornshield
 
 PACKAGE_NAME = "Coding Unicorn Shield"
 PACKAGE_HANDLE = "UnicornShield"

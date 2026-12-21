@@ -1,8 +1,8 @@
 import time
 
-import RPi.GPIO as GPIO
 import unicornshield as unicorn
 from gpiozero import Button
+from RPi import GPIO
 
 
 # Reset Funktion
@@ -39,7 +39,7 @@ def move_callback(channel):
         button.wait_for_press()
 
     # tun on LEDs acording to sitting (minutes)
-    for i in range(0, int(sitting)):
+    for i in range(int(sitting)):
         unicorn.setPixel(i, 155, 0, 0)
     print('Movement detected')
     unicorn.show()
