@@ -1,8 +1,9 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
 import logging
 import threading
+
 import unicornshield as unicorn
+from flask import Flask, jsonify, request
+from flask_cors import CORS
 
 # Silence the werkzeug per-request access log. Node-RED polls /nose and /ear
 # continuously, which wrote ~10k lines/day into /var/log/daemon.log via rsyslog
@@ -33,7 +34,9 @@ def _hw_worker():
         fn, args, done, box = _jobs.get()
         try:
             box["result"] = fn(*args)
-        except Exception as e:  # noqa
+        # Deliberately broad: any failure is handed back to the caller, which
+        # re-raises it in its own thread.
+        except Exception as e:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             box["error"] = e
         finally:
             done.set()
@@ -103,7 +106,7 @@ ZONES["paws-right"] = ZONES["paw-rear-right"] + ZONES["paw-front-right"]
 ZONES["paws-left"] = ZONES["paw-front-left"] + ZONES["paw-rear-left"]
 ZONES["paws-front"] = ZONES["paw-front-right"] + ZONES["paw-front-left"]
 ZONES["paws-rear"] = ZONES["paw-rear-right"] + ZONES["paw-rear-left"]
-ZONES["all"] = sorted(set(sum(ZONES.values(), [])))
+ZONES["all"] = sorted({i for pixels in ZONES.values() for i in pixels})
 
 
 def _set_zone(pixels, r, g, b):
@@ -118,12 +121,18 @@ def _eyes(left, right):
     float path is what the value= parameter below uses."""
     if left is not None:
         if isinstance(left, bool):
-            unicorn.leftEyeOn() if left else unicorn.leftEyeOff()
+            if left:
+                unicorn.leftEyeOn()
+            else:
+                unicorn.leftEyeOff()
         else:
             unicorn.leftEyeBrightness(left)
     if right is not None:
         if isinstance(right, bool):
-            unicorn.rightEyeOn() if right else unicorn.rightEyeOff()
+            if right:
+                unicorn.rightEyeOn()
+            else:
+                unicorn.rightEyeOff()
         else:
             unicorn.rightEyeBrightness(right)
 
@@ -139,7 +148,8 @@ def _eye_value():
     if raw is None:
         return None, None
     try:
-        v = float(raw)
+        # NaN/inf are rejected by the range test below.
+        v = float(raw)  # nosemgrep
     except ValueError:
         return None, "value must be a float 0.0-1.0"
     # Written as a positive range test: NaN fails both comparisons, so the
@@ -242,22 +252,22 @@ def _rgb():
         return None, "r, g and b must be integer"
     for name, v in (("r", r), ("g", g), ("b", b)):
         if v < 0 or v > 255:
-            return None, "%s must be between 0 and 255" % name
+            return None, f"{name} must be between 0 and 255"
     return (r, g, b), None
 
 
-@app.route("/pixel/<id>")
-def pixel(id):
+@app.route("/pixel/<pixel_id>")
+def pixel(pixel_id):
     try:
-        id = int(id)
+        pixel_id = int(pixel_id)
     except ValueError:
         return err("ID must be an integer")
-    if id < 0 or id > 8:
+    if pixel_id < 0 or pixel_id > 8:
         return err("ID not valid (0-8 are valid)")
     rgb, msg = _rgb()
     if msg:
         return err(msg)
-    hw(_set_pixel, id, *rgb)
+    hw(_set_pixel, pixel_id, *rgb)
     return ok()
 
 
@@ -304,7 +314,8 @@ def brightness():
     if value is None:
         return ok(data=hw(unicorn.getBrightness))
     try:
-        value = float(value)
+        # NaN/inf are rejected by the range test below.
+        value = float(value)  # nosemgrep
     except ValueError:
         return err("value must be a float 0.0-1.0")
     # NaN passes both comparisons in `value < 0 or value > 1`; test the

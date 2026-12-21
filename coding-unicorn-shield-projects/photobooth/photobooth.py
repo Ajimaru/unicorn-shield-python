@@ -1,6 +1,7 @@
-from picamera import PiCamera
-import unicornshield as unicorn
 import time
+
+import unicornshield as unicorn
+from picamera import PiCamera
 
 camera = PiCamera()
 
@@ -20,6 +21,6 @@ try:
       unicorn.setAll(0,0,255)
       unicorn.show()
       time.sleep(2)
-except:
+except KeyboardInterrupt:
   camera.stop_preview() # ending the preview
   unicorn.clear()

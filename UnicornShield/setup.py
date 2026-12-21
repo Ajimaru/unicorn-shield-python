@@ -19,10 +19,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-try:
-    from setuptools import setup
-except ImportError:
-    from distutils.core import setup
+from setuptools import setup
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
 
 classifiers = ['Development Status :: 5 - Production/Stable',
                'Operating System :: POSIX :: Linux',
@@ -42,7 +45,7 @@ setup(
     author          = 'Samuel Brinkmann | Coding World',
     author_email    = 'samuel@codingworld.io',
     description     = """Python library for Coding Unicorn Shield""",
-    long_description= open('README.txt').read() + open('CHANGELOG.txt').read(),
+    long_description= read('README.txt') + read('CHANGELOG.txt'),
     license         = 'MIT',
     keywords        = 'Raspberry Pi Python Unicorn Shield',
     url             = 'http://cw42.io/unicorn',

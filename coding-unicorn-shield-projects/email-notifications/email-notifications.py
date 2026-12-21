@@ -1,66 +1,65 @@
 import imaplib
-import unicornshield as unicorn
 import time
 
-mailServer = 'server'
-mailUsername = 'name@email.com'
-mailPassword = 'securePassword'
+import unicornshield as unicorn
+
+MAIL_SERVER = 'server'
+MAIL_USERNAME = 'name@email.com'
+MAIL_PASSWORD = 'securePassword'
 
 mail = None
 
-def connect():
-	global mail
 
-	unicorn.setAll(155,155,155)
-	unicorn.show()
-	mail = imaplib.IMAP4_SSL(mailServer)
-	mail.login(mailUsername, mailPassword)
-	mail.list()
-	mail.select("inbox")
-	unicorn.clear()
+def connect():
+    global mail
+
+    unicorn.setAll(155, 155, 155)
+    unicorn.show()
+    mail = imaplib.IMAP4_SSL(MAIL_SERVER)
+    mail.login(MAIL_USERNAME, MAIL_PASSWORD)
+    mail.list()
+    mail.select("inbox")
+    unicorn.clear()
+
 
 connect()
 
-def getUnreadmails():
-	data = mail.search(None, 'UNSEEN')
-	unreadmails = len(str(data[1]).split())
-	if str(data[1]) == "['']":
-		unreadmails = 0
-	return int(unreadmails)
 
-doNotDisturb = False
-lastChecked = time.time()
-waitTillNextCheck = 60*2
-unreadmails = getUnreadmails()
+def get_unread_mails():
+    data = mail.search(None, 'UNSEEN')
+    count = len(str(data[1]).split())
+    if str(data[1]) == "['']":
+        count = 0
+    return int(count)
+
+
+do_not_disturb = False
+last_checked = time.time()
+WAIT_TILL_NEXT_CHECK = 60*2
+unread_mails = get_unread_mails()
 
 while True:
-	oldUnreadMails = unreadmails
-	if time.time() > lastChecked+waitTillNextCheck:
-		try:
-			unreadmails = getUnreadmails()
-		except:
-			connect()
-			unreadmails = getUnreadmails()
-		lastChecked = time.time();
+    if time.time() > last_checked + WAIT_TILL_NEXT_CHECK:
+        try:
+            unread_mails = get_unread_mails()
+        except (imaplib.IMAP4.error, OSError):
+            connect()
+            unread_mails = get_unread_mails()
+        last_checked = time.time()
 
-	if unicorn.buttonPressed() == True:
-		if doNotDisturb == False:
-			doNotDisturb = True
-		else:
-			doNotDisturb = False
+    if unicorn.buttonPressed():
+        do_not_disturb = not do_not_disturb
 
-	unicorn.clear()
-	if doNotDisturb == True:
-		unicorn.setPixel(0,0,0,155)
-		unicorn.show()
-	else:
-		if oldUnreadMails == unreadmails:
-			pass
-		if unreadmails <= 9 and unreadmails >=1:
-			for x in range(unreadmails):
-				unicorn.setPixel(x, 0, 155, 0)
-		elif unreadmails > 9:
-			unicorn.setAll(155, 0, 0)
-		else:
-			unicorn.setPixel(0,150,150,0)
-		unicorn.show()
+    unicorn.clear()
+    if do_not_disturb:
+        unicorn.setPixel(0, 0, 0, 155)
+        unicorn.show()
+    else:
+        if 1 <= unread_mails <= 9:
+            for x in range(unread_mails):
+                unicorn.setPixel(x, 0, 155, 0)
+        elif unread_mails > 9:
+            unicorn.setAll(155, 0, 0)
+        else:
+            unicorn.setPixel(0, 150, 150, 0)
+        unicorn.show()

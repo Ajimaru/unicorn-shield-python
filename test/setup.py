@@ -1,9 +1,12 @@
 #!/usr/bin/env python
 
-try:
-    from setuptools import setup, find_packages, Extension
-except ImportError:
-    from distutils.core import setup, find_packages, Extension
+from setuptools import setup
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
 
 setup(
     name            = 'Unicorn Hat',
@@ -12,6 +15,6 @@ setup(
     author_email    = 'phil@pimoroni.com',
     url             = '',
     description     = """Python library for Unicorn HAT""",
-    long_description=open('README.txt').read() + open('CHANGELOG.txt').read(),
+    long_description=read('README.txt') + read('CHANGELOG.txt'),
     py_modules      = [ 'UnicornHat' ]
 )

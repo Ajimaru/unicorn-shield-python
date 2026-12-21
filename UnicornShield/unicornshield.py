@@ -1,7 +1,8 @@
-from neopixel import Adafruit_NeoPixel
-import gpiozero
 import time
+
+import gpiozero
 import RPi.GPIO as gpio
+from neopixel import Adafruit_NeoPixel
 
 # LEDs. PWMLED is drop-in compatible with LED for on()/off() (on() sets
 # value=1.0), so existing callers are unaffected; the only addition is the
@@ -11,8 +12,8 @@ import RPi.GPIO as gpio
 # Measured on a Pi 1 B+: running both PWM-dimmed eyes alongside a continuously
 # rendering mane costs roughly 25-30% CPU for the process (was near 0% with
 # plain LED), no jitter or exceptions across hundreds of renders.
-leftEye = gpiozero.PWMLED(17)
-rightEye = gpiozero.PWMLED(27)
+left_eye = gpiozero.PWMLED(17)
+right_eye = gpiozero.PWMLED(27)
 
 # Button
 button = gpiozero.Button(23)
@@ -31,35 +32,48 @@ ws2812 = Adafruit_NeoPixel(LED_COUNT, LED_PIN, LED_FREQ_HZ, LED_DMA, LED_INVERT,
 ws2812.begin()
 
 # LEDs
+
+
 def leftEyeOn():
-    leftEye.on()
+    left_eye.on()
+
 
 def leftEyeOff():
-    leftEye.off()
+    left_eye.off()
+
 
 def rightEyeOn():
-    rightEye.on()
+    right_eye.on()
+
 
 def rightEyeOff():
-    rightEye.off()
+    right_eye.off()
+
 
 def leftEyeBrightness(value):
     """Set the left eye's brightness. value: 0.0 (off) to 1.0 (full on)."""
-    leftEye.value = value
+    left_eye.value = value
+
 
 def rightEyeBrightness(value):
     """Set the right eye's brightness. value: 0.0 (off) to 1.0 (full on)."""
-    rightEye.value = value
+    right_eye.value = value
+
 
 def getLeftEyeBrightness():
-    return leftEye.value
+    return left_eye.value
+
 
 def getRightEyeBrightness():
-    return rightEye.value
+    return right_eye.value
 
 # Button
+
+
 def buttonPressed():
-    return button.is_pressed
+    # is_pressed is a gpiozero property, not a method.
+    return button.is_pressed  # nosemgrep
+
 
 # Nose
 # Upper bound for a nose() reading. The sensor charges a capacitor and times how
@@ -94,9 +108,9 @@ def measure(pin, timeout=NOSE_TIMEOUT):
         time.sleep(0.001)
     return time.time() - startTime
 
+
 def nose():
     return measure(22)
-
 
 
 def brightness(b=0.2):
@@ -110,13 +124,13 @@ def brightness(b=0.2):
     if b > 1 or b < 0:
         raise ValueError('Brightness must be between 0.0 and 1.0')
 
-    """Absolute max brightness has been capped to 50%, do not change
-    this unless you know what you're doing.
-    UnicornHAT draws too much current above 50%."""
-    brightness = int(b*128.0)
-    if brightness < 30:
+    # Absolute max brightness has been capped to 50%, do not change
+    # this unless you know what you're doing.
+    # UnicornHAT draws too much current above 50%.
+    level = int(b*128.0)
+    if level < 30:
         print("Warning: Low brightness chosen, your UnicornHAT might not light up!")
-    ws2812.setBrightness(brightness)
+    ws2812.setBrightness(level)
 
 
 def getBrightness():
@@ -164,6 +178,7 @@ def setAll(r, g, b):
     """Set all pixels to a specific colour"""
     for x in range(LED_COUNT):
         setPixel(x,r,g,b)
+
 
 def show():
     """Update UnicornHat with the contents of the display buffer"""

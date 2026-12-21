@@ -1,6 +1,7 @@
-import unicornshield as unicorn
+from secrets import randbelow
 from time import sleep
-from random import randint
+
+import unicornshield as unicorn
 
 while True:
     if unicorn.nose() > 0.3:
@@ -23,18 +24,18 @@ while True:
             unicorn.show()
             sleep(0.1)
 
-    elif unicorn.buttonPressed() == True:
+    elif unicorn.buttonPressed():
         colors = [0,0,0]
         for x in range(3):
             for y in range(255):
-                    colors[x] = y
-                    unicorn.setAll(colors[0],colors[1],colors[2])
-                    unicorn.show()
-                    sleep(0.01)
+                colors[x] = y
+                unicorn.setAll(colors[0],colors[1],colors[2])
+                unicorn.show()
+                sleep(0.01)
             colors[x] = 0
             sleep(2)
         unicorn.clear()
 
     else:
-        unicorn.setAll(randint(0,255),randint(0,255),randint(0,255))
+        unicorn.setAll(randbelow(256), randbelow(256), randbelow(256))
         unicorn.show()
